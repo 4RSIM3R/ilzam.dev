@@ -95,6 +95,14 @@ export const HUBS: Hub[] = [
 
 export const NOTES: Note[] = [
   {
+    slug: 'makaryo',
+    title: 'Boto Rubuh dan Semangat Makaryo',
+    description: 'Bosan mencari lagu untuk menemani coding, saya malah menemukan tembang Jawa Boto Rubuh. Liriknya bercerita tentang pasukan yang berangkat penuh semangat untuk makaryo demi kerto harjo.',
+    hub: 'founder-decisions',
+    published: '2026-11-30',
+    lang: 'id',
+  },
+  {
     slug: 'i-cant-read-what-my-ai-agent-writes',
     title: "I Can't Read What My AI Agent Writes",
     description: 'AI agents ship faster than I can read their specs, and most of the slop I ship starts there. A before and after of the same spec section rewritten in ASD-STE100 Simplified Technical English, and the one line to add to your CLAUDE.md.',
