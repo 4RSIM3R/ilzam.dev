@@ -20,6 +20,8 @@ export default defineConfig({
   integrations: [
     react(),
     sitemap({
+      // Pages rendered per request are not found by the crawler, so list them here.
+      customPages: ['https://ilzam.dev/guestay/'],
       filter: (page) => !noindexPaths.has(new URL(page).pathname),
       serialize(item) {
         const lastmod = noteLastmod.get(new URL(item.url).pathname);

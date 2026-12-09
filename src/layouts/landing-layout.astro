@@ -7,6 +7,8 @@ interface Props {
 	description?: string
 	canonicalUrl?: string
 	ogImage?: string
+	lang?: string
+	bodyClass?: string
 }
 
 const {
@@ -14,13 +16,16 @@ const {
 	description = 'Two AI agents and one senior engineer, and you only pay for the engineer. AI-native software engineer for early-stage founders: MVP and product builds, vibe-code rescue, and a senior engineer on retainer. Based in Indonesia, working globally.',
 	canonicalUrl = Astro.url.href,
 	ogImage = '/wave.png',
+	lang = 'en',
+	bodyClass,
 } = Astro.props
 
 const siteUrl = Astro.site?.toString().replace(/\/$/, '') ?? 'https://ilzam.dev'
 const ogImageUrl = ogImage.startsWith('http') ? ogImage : `${siteUrl}${ogImage}`
+const ogLocale = lang === 'id' ? 'id_ID' : 'en_US'
 ---
 
-<html lang="en">
+<html lang={lang}>
 	<head>
 		<meta charset="utf-8" />
 		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -39,7 +44,7 @@ const ogImageUrl = ogImage.startsWith('http') ? ogImage : `${siteUrl}${ogImage}`
 		<meta property="og:description" content={description} />
 		<meta property="og:image" content={ogImageUrl} />
 		<meta property="og:site_name" content="ilzam.dev" />
-		<meta property="og:locale" content="en_US" />
+		<meta property="og:locale" content={ogLocale} />
 
 		<!-- Twitter Card -->
 		<meta name="twitter:card" content="summary_large_image" />
@@ -70,12 +75,14 @@ const ogImageUrl = ogImage.startsWith('http') ? ogImage : `${siteUrl}${ogImage}`
 			data-website-id="dfid_8NlJpLEFGgOq9FzoCeI2u"
 			data-domain="ilzam.dev"
 			src="https://datafa.st/js/script.js"></script>
+		<slot name="head" />
 	</head>
-	<body>
+	<body class={bodyClass}>
 		<!-- Google Tag Manager (noscript) -->
 		<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-PSXJG2TM"
 		height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
-		<LandingNav client:load />
+		<!-- Pages with their own sections pass their own nav; the homepage uses the default. -->
+		<slot name="nav"><LandingNav client:load /></slot>
 		<!-- clip, not hidden: scenes start off to the side without widening the page, and sticky still works. -->
 		<main class="overflow-x-clip">
 			<slot />

@@ -40,6 +40,13 @@ export const PRODUCTS: Product[] = [
     href: '/tool/dns-checker/',
   },
   {
+    name: 'Guestay',
+    tagline: 'A booking website and backoffice for hotel and villa groups in Indonesia, so guests book direct without OTA commission.',
+    status: 'building',
+    type: 'Software',
+    href: '/guestay/',
+  },
+  {
     name: 'Kotak Pasir',
     tagline: 'Safe, self-hosted spaces where AI agents can run code without touching anything important.',
     status: 'building',

@@ -29,7 +29,7 @@ const menuLinks = [
 const AVATAR_SIZE = 36;
 
 // Whichever section crosses the middle of the screen is the one being read.
-function useActiveSection(ids: string[]) {
+export function useActiveSection(ids: string[]) {
   const [active, setActive] = useState<string | null>(null);
 
   useEffect(() => {

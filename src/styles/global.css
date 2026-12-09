@@ -49,6 +49,9 @@
   /* Strong curves for the landing page journey (emilkowal.ski). */
   --curve-out: cubic-bezier(0.23, 1, 0.32, 1);
   --curve-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  /* Dark bands on product pages. */
+  --night: #030817;
+  --night-raised: #0b1631;
 }
 
 .dark {
@@ -130,9 +133,90 @@
   --color-brand-soft: var(--brand-soft);
   --color-brand-tint: var(--brand-tint);
   --color-brand-call: var(--brand-call);
+  --font-display: var(--guestay-display, "Instrument Serif", Georgia, serif);
+  --font-mono: var(--guestay-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  --color-success: var(--success);
+  --color-whatsapp: #25d366;
+  --radius-phone: 3rem;
+  --radius-phone-screen: 2.25rem;
+  --color-night: var(--night);
+  --color-night-raised: var(--night-raised);
+  /* Miniature product screens need type below text-xs. */
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
+  --text-3xs: 0.625rem;
+  --text-3xs--line-height: 0.875rem;
   --ease-out-strong: var(--curve-out);
   --ease-in-out-strong: var(--curve-in-out);
   --spacing-scene-team: 300vh;
+  --spacing-journey-step: 60vh;
+}
+
+/*
+ * /guestay high-contrast WCAG 2.1 AAA/AA hospitality design system:
+ * crisp white (#FFFFFF) & neutral zinc-100 (#F4F4F5), deep midnight navy
+ * (#090D16 / #111827), primary ink #09090B (19.9:1), muted #52525B (7.7:1),
+ * and forest emerald #065F46 (7.7:1 on light) / #34D399 (10.1:1 on dark).
+ */
+.guestay-page {
+  --guestay-display: "Instrument Serif", Georgia, serif;
+  --guestay-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --background: #ffffff;
+  --foreground: #09090b;
+  --card: #ffffff;
+  --card-foreground: #09090b;
+  --popover: #ffffff;
+  --popover-foreground: #09090b;
+  --brand: #065f46;
+  --brand-ink: #09090b;
+  --brand-soft: #34d399;
+  --brand-tint: #ecfdf5;
+  --night: #090d16;
+  --night-raised: #111827;
+  --primary: #09090b;
+  --primary-foreground: #ffffff;
+  --secondary: #f4f4f5;
+  --secondary-foreground: #09090b;
+  --muted: #f4f4f5;
+  --muted-foreground: #52525b;
+  --accent: #e4e4e7;
+  --accent-foreground: #09090b;
+  --destructive: #b91c1c;
+  --success: #065f46;
+  --border: #e4e4e7;
+  --input: #d4d4d8;
+  --ring: #065f46;
+  --sidebar: #fafafa;
+  --sidebar-foreground: #09090b;
+  --sidebar-accent: #f4f4f5;
+  --sidebar-border: #e4e4e7;
+  font-family: "Inter", "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Scoped product preview tokens: crisp neutral UI with configurable property brand color. */
+.guestay-mockup {
+  --guestay-display: "Instrument Serif", Georgia, serif;
+  --background: #ffffff;
+  --foreground: #09090b;
+  --card: #ffffff;
+  --card-foreground: #09090b;
+  --popover: #ffffff;
+  --popover-foreground: #09090b;
+  --primary: var(--mockup-brand, #065f46);
+  --primary-foreground: #ffffff;
+  --secondary: #f4f4f5;
+  --secondary-foreground: #09090b;
+  --muted: #f4f4f5;
+  --muted-foreground: #52525b;
+  --accent: #e4e4e7;
+  --accent-foreground: #09090b;
+  --border: #e4e4e7;
+  --input: #d4d4d8;
+  --sidebar: #fafafa;
+  --sidebar-foreground: #09090b;
+  --sidebar-accent: #f4f4f5;
+  --sidebar-border: #e4e4e7;
 }
 
 @layer base {

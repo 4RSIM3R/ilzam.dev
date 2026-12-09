@@ -1,0 +1,86 @@
+---
+import LandingLayout from '@/layouts/landing-layout.astro'
+import { GuestayNav } from '@/components/guestay/nav'
+import { GuestayHero } from '@/components/guestay/hero'
+import { LeakSection } from '@/components/guestay/leak'
+import { ShowcaseSection } from '@/components/guestay/showcase'
+import { ProductWorkbench } from '@/components/guestay/product-workbench'
+import { OutcomesSection } from '@/components/guestay/outcomes'
+import { GuestayFaq } from '@/components/guestay/faq'
+import { GuestayCta } from '@/components/guestay/cta'
+import { FAQS, resolveProperty } from '@/lib/guestay'
+
+// Rendered per request, so a link with ?nama= shows the prospect's name with
+// no flash, and WhatsApp's link preview carries it in the title.
+export const prerender = false
+
+const property = resolveProperty(Astro.url.searchParams)
+const siteUrl = Astro.site?.toString().replace(/\/$/, '') ?? 'https://ilzam.dev'
+
+const title = property.custom
+	? `Guestay untuk ${property.name}: Direct Booking & Sistem Hotel Tanpa Komisi OTA`
+	: 'Guestay: Direct Booking, Front Office & Laporan Hotel untuk Grup Hotel & Villa Indonesia'
+
+const faqSchema = {
+	'@context': 'https://schema.org',
+	'@type': 'FAQPage',
+	mainEntity: FAQS.map((faq) => ({
+		'@type': 'Question',
+		name: faq.question,
+		acceptedAnswer: { '@type': 'Answer', text: faq.answer },
+	})),
+}
+---
+
+<!--
+	Focused 6-section executive flow for Indonesian hotel & villa decision-makers:
+	1. Full-bleed hero + 4 headline metrics (top)
+	2. Visual OTA commission calculator (komisi)
+	3. Direct-booking hospitality gallery (pengalaman)
+	4. Unified interactive product preview (produk)
+	5. Executive outcomes for Owner, GM/FO, and Finance (manfaat)
+	6. 5 essential FAQs + WhatsApp demo closing (faq + mulai)
+-->
+<LandingLayout
+	lang="id"
+	bodyClass="guestay-page"
+	title={title}
+	description="Website booking resmi bermerek sendiri, Front Office, pengaturan tarif, dan laporan pajak PBJT untuk grup hotel dan villa di Indonesia. 0% komisi OTA."
+	canonicalUrl={`${siteUrl}/guestay/`}
+	ogImage="/guestay/og.jpg"
+>
+	<Fragment slot="head">
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+		<link
+			rel="stylesheet"
+			href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Inter:opsz,wght@14..32,400..600&display=swap"
+		/>
+	</Fragment>
+
+	<GuestayNav slot="nav" property={property} client:load />
+	<GuestayHero property={property} />
+	<LeakSection client:visible />
+	<ShowcaseSection />
+	<ProductWorkbench property={property} client:visible />
+	<OutcomesSection />
+	<GuestayFaq client:visible />
+	<GuestayCta property={property} />
+
+	<footer class="border-t border-slate-800 bg-night text-slate-300">
+		<div class="mx-auto flex w-full max-w-6xl flex-col gap-4 px-6 py-10 text-xs md:flex-row md:items-center md:justify-between md:px-10">
+			<p class="flex flex-wrap items-center gap-2.5">
+				<span class="font-display text-base font-normal text-white">Guestay</span>
+				<span aria-hidden="true" class="text-slate-500">·</span>
+				<span>Dibuat oleh Ilzam di Jawa Timur.</span>
+			</p>
+			<nav class="flex flex-wrap gap-x-6 gap-y-2">
+				<a href="/" class="underline decoration-slate-500 underline-offset-4 transition-colors hover:text-white">ilzam.dev</a>
+				<a href="/kawakib/" class="underline decoration-slate-500 underline-offset-4 transition-colors hover:text-white">Produk lain</a>
+				<a href="/contact/" class="underline decoration-slate-500 underline-offset-4 transition-colors hover:text-white">Kontak</a>
+			</nav>
+		</div>
+	</footer>
+
+	<script type="application/ld+json" set:html={JSON.stringify(faqSchema)} />
+</LandingLayout>
