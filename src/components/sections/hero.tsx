@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
-import { useMotionValueEvent, useReducedMotion, useScroll } from "motion/react";
+import { useReducedMotion } from "motion/react";
 import { ArrowDownIcon, PhoneCallIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -32,16 +32,62 @@ function useEastJavaTime() {
 
 const PORTRAIT_SRC = "/wave-full.webp";
 
-// The nav avatar (36px) plus the gap before the name.
+// The nav avatar (36px) plus the gap (10px) before the name.
 const SLOT_WIDTH = 46;
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+const smoothstep = (e0: number, e1: number, x: number) => {
+  const t = clamp01((x - e0) / (e1 - e0));
+  return t * t * (3 - 2 * t);
+};
+
+interface MorphMetrics {
+  startLeft: number;
+  startTopDoc: number;
+  startWidth: number;
+  startHeight: number;
+  startRadius: number;
+  endLeft: number;
+  endTop: number;
+  endWidth: number;
+  distance: number;
+}
+
+interface LenisLike {
+  scroll: number;
+  on: (event: "scroll", cb: (instance: { scroll: number }) => void) => () => void;
+}
+
+// Reads an element's viewport rect stripped of ancestor CSS translations (such as the
+// .journey-enter rise animation), so measurements stay exact even right after page load.
+function getUntransformedRect(el: HTMLElement) {
+  const rect = el.getBoundingClientRect();
+  let tx = 0;
+  let ty = 0;
+  let cur: HTMLElement | null = el;
+  while (cur) {
+    const transform = getComputedStyle(cur).transform;
+    if (transform && transform !== "none") {
+      const matrix = new DOMMatrix(transform);
+      tx += matrix.m41;
+      ty += matrix.m42;
+    }
+    cur = cur.parentElement;
+  }
+  return {
+    left: rect.left - tx,
+    top: rect.top - ty,
+    width: rect.width,
+    height: rect.height,
+  };
+}
 
 /*
- * As the page scrolls, the hero portrait shrinks and flies into the nav avatar.
- * A fixed clone does the flying (portalled to <body>, since the hero's entrance
- * transform would trap a fixed child), while the real card and the nav avatar
- * hide. Styles are written straight to the DOM, so scrolling never re-renders.
+ * As the page scrolls, the hero portrait shrinks and glides smoothly into the nav avatar.
+ * Layout geometry is cached on mount and resize (never read during scroll), the brand name
+ * shifts via GPU transform (never mutating width), and an active video frame is snapshotted
+ * once on lift-off rather than re-drawn every scroll tick.
  */
 function usePortraitMorph(
   cardRef: React.RefObject<HTMLDivElement | null>,
@@ -50,81 +96,196 @@ function usePortraitMorph(
   videoRef: React.RefObject<HTMLVideoElement | null>,
   frameRef: React.RefObject<HTMLCanvasElement | null>,
   reduce: boolean | null,
+  mounted: boolean,
 ) {
-  const { scrollY } = useScroll();
-
-  function update(y: number) {
+  useEffect(() => {
+    if (!mounted) return;
     const card = cardRef.current;
     const fly = flyRef.current;
     const shadow = shadowRef.current;
     const target = document.getElementById("nav-avatar");
-    const slot = document.getElementById("nav-avatar-slot");
-    if (!card || !fly || !shadow || !target || !slot) return;
+    const brandName = document.getElementById("nav-brand-name");
+    if (!card || !fly || !shadow || !target || !brandName) return;
 
     if (reduce) {
-      slot.style.width = `${SLOT_WIDTH}px`;
+      brandName.style.transform = "translate3d(0, 0, 0)";
       card.style.opacity = "";
+      fly.style.opacity = "0";
       fly.style.visibility = "hidden";
       target.style.opacity = "1";
       return;
     }
 
-    const start = card.getBoundingClientRect();
-    const end = target.getBoundingClientRect();
-    // Lands when the card's centre would have scrolled up to the avatar's centre.
-    const distance = Math.max(
-      240,
-      start.top + y + start.height / 2 - (end.top + end.height / 2),
-    );
-    const t = Math.min(1, Math.max(0, y / distance));
+    let metrics: MorphMetrics | null = null;
+    let wasFlying = false;
+    let hasSnapshot = false;
+    let pausedByScroll = false;
+    let lastAppliedY = -1;
 
-    // The name gives up its spot to the portrait as it arrives, and takes it back on the way up.
-    slot.style.width = `${SLOT_WIDTH * t}px`;
+    const getScrollY = () => {
+      const lenis = (window as Window & { __lenis?: LenisLike | null }).__lenis;
+      return typeof lenis?.scroll === "number" ? lenis.scroll : window.scrollY;
+    };
 
-    const flying = t > 0 && t < 1;
-    card.style.opacity = t > 0 ? "0" : "";
-    target.style.opacity = t >= 1 ? "1" : "0";
-    fly.style.visibility = flying ? "visible" : "hidden";
-    if (!flying) return;
+    const measure = () => {
+      const y = window.scrollY;
+      const start = getUntransformedRect(card);
+      const end = getUntransformedRect(target);
+      if (start.width <= 0 || end.width <= 0) return;
 
-    const size = lerp(start.width, end.width, t);
-    const scale = size / start.width;
-    const startRadius = parseFloat(getComputedStyle(card).borderTopLeftRadius);
-    const radius = lerp(startRadius, end.width / 2, t);
+      const startTopDoc = start.top + y;
+      const startRadius = parseFloat(getComputedStyle(card).borderTopLeftRadius) || 24;
+      // Lands when the hero portrait's rest center has scrolled up to the nav avatar's center.
+      const distance = Math.max(
+        240,
+        startTopDoc + start.height / 2 - (end.top + end.height / 2),
+      );
 
-    fly.style.width = `${start.width}px`;
-    fly.style.height = `${start.height}px`;
-    fly.style.transform = `translate3d(${lerp(start.left, end.left, t)}px, ${lerp(start.top, end.top, t)}px, 0) scale(${scale})`;
-    fly.style.borderRadius = `${radius / scale}px`;
-    shadow.style.borderRadius = fly.style.borderRadius;
-    shadow.style.opacity = `${1 - t}`;
+      metrics = {
+        startLeft: start.left,
+        startTopDoc,
+        startWidth: start.width,
+        startHeight: start.height,
+        startRadius,
+        endLeft: end.left,
+        endTop: end.top,
+        endWidth: end.width,
+        distance,
+      };
 
-    // The clip ends on a different pose than the still, so the clone carries the frame on screen.
-    const video = videoRef.current;
-    const frame = frameRef.current;
-    if (
-      video &&
-      frame &&
-      video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA
-    ) {
-      if (frame.width !== video.videoWidth) {
-        frame.width = video.videoWidth;
-        frame.height = video.videoHeight;
+      fly.style.width = `${start.width}px`;
+      fly.style.height = `${start.height}px`;
+      lastAppliedY = -1;
+      apply(getScrollY());
+    };
+
+    const captureVideoOnce = () => {
+      const video = videoRef.current;
+      const frame = frameRef.current;
+      if (
+        !video ||
+        !frame ||
+        video.ended ||
+        video.paused ||
+        video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA
+      ) {
+        hasSnapshot = false;
+        if (frame) frame.style.opacity = "0";
+        return;
       }
-      frame.getContext("2d")?.drawImage(video, 0, 0);
-      frame.style.visibility = "visible";
-    }
-  }
 
-  useMotionValueEvent(scrollY, "change", update);
+      const size = Math.min(512, video.videoWidth || 512);
+      if (frame.width !== size || frame.height !== size) {
+        frame.width = size;
+        frame.height = size;
+      }
+      frame.getContext("2d")?.drawImage(video, 0, 0, size, size);
+      video.pause();
+      pausedByScroll = true;
+      hasSnapshot = true;
+    };
 
-  useEffect(() => {
-    const sync = () => update(window.scrollY);
-    sync();
-    window.addEventListener("resize", sync);
-    return () => window.removeEventListener("resize", sync);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reduce]);
+    const apply = (y: number) => {
+      if (!metrics) return;
+      if (Math.abs(y - lastAppliedY) < 0.05) return;
+      lastAppliedY = y;
+
+      const t = clamp01(y / metrics.distance);
+      const flying = t > 0 && t < 1;
+
+      // Slide the brand name smoothly aside via GPU transform as the avatar docks beside it.
+      const nameShift = -SLOT_WIDTH * (1 - smoothstep(0.18, 0.96, t));
+      brandName.style.transform = `translate3d(${nameShift.toFixed(2)}px, 0, 0)`;
+
+      const frame = frameRef.current;
+      if (flying && !wasFlying && y < metrics.distance * 0.5) {
+        // Lifting off from the hero card: snapshot mid-wave video once so there's zero pop.
+        captureVideoOnce();
+      } else if (t === 0 && wasFlying) {
+        hasSnapshot = false;
+        if (frame) frame.style.opacity = "0";
+        if (pausedByScroll) {
+          pausedByScroll = false;
+          videoRef.current?.play().catch(() => {});
+        }
+      } else if (t >= 1 && wasFlying) {
+        hasSnapshot = false;
+        if (frame) frame.style.opacity = "0";
+      }
+      wasFlying = flying;
+
+      card.style.opacity = t > 0 ? "0" : "";
+      target.style.opacity = t >= 1 ? "1" : "0";
+      fly.style.opacity = flying ? "1" : "0";
+      fly.style.visibility = flying ? "visible" : "hidden";
+
+      if (!flying) return;
+
+      // Smooth ease-out curves compensate for the 12x scale change and trace a gentle arc
+      // straight into the nav avatar with zero vertical overshoot and zero end-slam.
+      const pScale = 1 - Math.pow(1 - t, 1.65);
+      const pX = 1 - Math.pow(1 - t, 1.45);
+      const pY = 1 - Math.pow(1 - t, 1.25);
+
+      const size = lerp(metrics.startWidth, metrics.endWidth, pScale);
+      const scale = size / metrics.startWidth;
+      const x = lerp(metrics.startLeft, metrics.endLeft, pX);
+      const top = lerp(metrics.startTopDoc, metrics.endTop, pY);
+      const radius = lerp(metrics.startRadius, metrics.endWidth / 2, pScale);
+
+      fly.style.transform = `translate3d(${x.toFixed(2)}px, ${top.toFixed(2)}px, 0) scale(${scale.toFixed(5)})`;
+      fly.style.borderRadius = `${(radius / scale).toFixed(2)}px`;
+      shadow.style.opacity = `${Math.max(0, 1 - t * 2.8).toFixed(3)}`;
+
+      if (frame) {
+        // If we lifted off mid-wave, crossfade smoothly to the resting still before landing.
+        frame.style.opacity = hasSnapshot
+          ? `${(1 - smoothstep(0.35, 0.9, t)).toFixed(3)}`
+          : "0";
+      }
+    };
+
+    measure();
+
+    // Sync directly inside Lenis's RAF tick for zero frame-lag on desktop wheel scrolling,
+    // and fall back to native passive scroll for touch, scrollbar drag, and keyboard scrolling.
+    let unbindLenis: (() => void) | null = null;
+    const bindLenis = (lenis: LenisLike | null | undefined) => {
+      unbindLenis?.();
+      unbindLenis = lenis ? lenis.on("scroll", ({ scroll }) => apply(scroll)) : null;
+    };
+
+    bindLenis((window as Window & { __lenis?: LenisLike | null }).__lenis);
+
+    const onLenisReady = (event: Event) => {
+      bindLenis((event as CustomEvent<LenisLike | null>).detail);
+      apply(getScrollY());
+    };
+    const onNativeScroll = () => apply(getScrollY());
+
+    window.addEventListener("journey:lenis-ready", onLenisReady);
+    window.addEventListener("scroll", onNativeScroll, { passive: true });
+    window.addEventListener("resize", measure, { passive: true });
+
+    const ro = new ResizeObserver(measure);
+    ro.observe(card);
+    ro.observe(target);
+
+    const enterCard = card.closest(".journey-enter");
+    const header = target.closest("header");
+    enterCard?.addEventListener("animationend", measure, { once: true });
+    header?.addEventListener("animationend", measure, { once: true });
+
+    return () => {
+      unbindLenis?.();
+      window.removeEventListener("journey:lenis-ready", onLenisReady);
+      window.removeEventListener("scroll", onNativeScroll);
+      window.removeEventListener("resize", measure);
+      ro.disconnect();
+      enterCard?.removeEventListener("animationend", measure);
+      header?.removeEventListener("animationend", measure);
+    };
+  }, [cardRef, flyRef, shadowRef, videoRef, frameRef, reduce, mounted]);
 }
 
 export function HeroSection() {
@@ -137,7 +298,15 @@ export function HeroSection() {
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => setMounted(true), []);
-  usePortraitMorph(cardRef, flyRef, shadowRef, videoRef, frameRef, reduce);
+  usePortraitMorph(
+    cardRef,
+    flyRef,
+    shadowRef,
+    videoRef,
+    frameRef,
+    reduce,
+    mounted,
+  );
   const time = useEastJavaTime();
 
   function wave() {
@@ -281,12 +450,12 @@ export function HeroSection() {
           <div
             ref={flyRef}
             aria-hidden="true"
-            style={{ visibility: "hidden" }}
+            style={{ opacity: 0, visibility: "hidden" }}
             className="pointer-events-none fixed top-0 left-0 z-50 origin-top-left bg-brand-tint ring-1 ring-brand/10 will-change-transform"
           >
             <div
               ref={shadowRef}
-              className="absolute inset-0 -z-10 shadow-2xl shadow-brand/15"
+              className="absolute inset-0 -z-10 rounded-[inherit] shadow-2xl shadow-brand/15"
             />
             <img
               src={PORTRAIT_SRC}
@@ -295,7 +464,7 @@ export function HeroSection() {
             />
             <canvas
               ref={frameRef}
-              style={{ visibility: "hidden" }}
+              style={{ opacity: 0 }}
               className="absolute inset-0 size-full rounded-[inherit]"
             />
           </div>,

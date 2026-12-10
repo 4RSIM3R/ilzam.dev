@@ -90,9 +90,17 @@ const ogLocale = lang === 'id' ? 'id_ID' : 'en_US'
 		<script>
 			import Lenis from 'lenis'
 
+			declare global {
+				interface Window {
+					__lenis?: Lenis | null
+				}
+			}
+
 			const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 			// Smooth wheel scrolling turns the page into one continuous journey. Touch keeps native scrolling.
 			const lenis = reduceMotion ? null : new Lenis({ autoRaf: true })
+			window.__lenis = lenis
+			window.dispatchEvent(new CustomEvent('journey:lenis-ready', { detail: lenis }))
 
 			// Sections set scroll-margin-top, which both Lenis and native scrolling respect.
 			function scrollToTarget(hash: string) {

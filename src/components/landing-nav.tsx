@@ -126,7 +126,10 @@ export function LandingNav() {
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => setScrolled(window.scrollY > 16), []);
-  useMotionValueEvent(scrollY, "change", (y) => setScrolled(y > 16));
+  useMotionValueEvent(scrollY, "change", (y) => {
+    const next = y > 16;
+    setScrolled((prev) => (prev === next ? prev : next));
+  });
 
   return (
     <header className="journey-enter fixed inset-x-0 top-3 z-40 md:top-4">
@@ -134,30 +137,33 @@ export function LandingNav() {
       <div className="mx-auto w-full max-w-6xl px-6 md:px-10">
         <div
           data-scrolled={scrolled || undefined}
-          className="flex h-14 items-center justify-between gap-2 rounded-full border border-transparent px-2.5 transition duration-300 ease-out-strong data-scrolled:border-border data-scrolled:bg-background/80 data-scrolled:shadow-lg data-scrolled:shadow-black/5 data-scrolled:backdrop-blur-md"
+          className="flex h-14 items-center justify-between gap-2 rounded-full border border-transparent px-2.5 transition-[background-color,border-color,box-shadow] duration-300 ease-out-strong data-scrolled:border-border data-scrolled:bg-background/80 data-scrolled:shadow-lg data-scrolled:shadow-black/5 data-scrolled:backdrop-blur-md"
         >
           <a
             href="#top"
-            className="flex items-center rounded-full pr-2"
+            className="flex items-center gap-2.5 rounded-full pr-2"
             aria-label="Ilzam, back to top"
           >
-            {/* The hero portrait flies into this spot on scroll. The slot starts collapsed so
-                the name sits at the left edge, and the hero widens it as the portrait arrives. */}
-            <span id="nav-avatar-slot" className="relative h-9 w-0 shrink-0">
-              <span
-                id="nav-avatar"
-                className="absolute top-0 left-0 size-9 overflow-hidden rounded-full bg-brand-tint opacity-0 ring-1 ring-brand/10"
-              >
-                <img
-                  src="/wave-full.webp"
-                  alt=""
-                  width={AVATAR_SIZE}
-                  height={AVATAR_SIZE}
-                  className="size-full object-cover"
-                />
-              </span>
+            {/* The hero portrait flies into this fixed spot on scroll. The brand name slides
+                via GPU transform instead of changing width, so the navbar never reflows or shifts. */}
+            <span
+              id="nav-avatar"
+              className="size-9 shrink-0 overflow-hidden rounded-full bg-brand-tint opacity-0 ring-1 ring-brand/10 motion-reduce:opacity-100"
+            >
+              <img
+                src="/wave-full.webp"
+                alt=""
+                width={AVATAR_SIZE}
+                height={AVATAR_SIZE}
+                className="size-full object-cover"
+              />
             </span>
-            <span className="text-sm font-semibold">Ilzam</span>
+            <span
+              id="nav-brand-name"
+              className="[transform:translate3d(-46px,0,0)] text-sm font-semibold will-change-transform motion-reduce:[transform:none]"
+            >
+              Ilzam
+            </span>
           </a>
 
           <nav aria-label="Site navigation" className="hidden md:block">
