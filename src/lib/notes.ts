@@ -95,6 +95,13 @@ export const HUBS: Hub[] = [
 
 export const NOTES: Note[] = [
   {
+    slug: 'fiverr-client-malware-logo-svg',
+    title: 'The $6.3 Billion Trick That Hit Binance Just Landed in My Fiverr Inbox',
+    description: "A Fiverr buyer asked me to check a broken AI invoice app. Its logo.svg was not an image, it was a loader that downloads code and runs it on your machine. How the trick works, why the same trick also hit Binance and 1Password, and how to check a stranger's repo before you open it.",
+    hub: 'engineering',
+    published: '2026-12-26',
+  },
+  {
     slug: 'makaryo',
     title: 'Boto Rubuh dan Semangat Makaryo',
     description: 'Bosan mencari lagu untuk menemani coding, saya malah menemukan tembang Jawa Boto Rubuh. Liriknya bercerita tentang pasukan yang berangkat penuh semangat untuk makaryo demi kerto harjo.',
